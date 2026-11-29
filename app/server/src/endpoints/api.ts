@@ -65,7 +65,7 @@ apiRouter.get("/tiles/:product", zValidator("param", productSchema), async (c) =
 
   const basePath =
     process.env["NODE_ENV"] === "production"
-      ? c.req.url.substring(0, c.req.url.lastIndexOf("/")).replace("http://localhost:3000", "https://prairiewx.ca")
+      ? c.req.url.substring(0, c.req.url.lastIndexOf("/")).replace("http://", "https://")
       : "http://localhost:3000/api/tiles";
 
   tileJSON.tiles = [`${basePath}/${product}/${currentMinute}/{z}/{x}/{y}`];
