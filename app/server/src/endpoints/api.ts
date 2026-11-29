@@ -75,6 +75,9 @@ apiRouter.get("/tiles/:product", zValidator("param", productSchema), async (c) =
 
 apiRouter.get("/tiles/:product/:t/:z/:x/:y", redisCache(MINUTE, "mvt"), zValidator("param", tileSchema), async (c) => {
   const { product, z, x, y } = c.req.valid("param");
+
+  console.log(c.req.valid("param"));
+
   const tileData = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`).then((res) => res.body);
 
   if (tileData) {
