@@ -63,10 +63,9 @@ apiRouter.get("/tiles/:product", zValidator("param", productSchema), async (c) =
 
   const tileJSON = await fetch(`http://localhost:3001/${product}`).then((res) => res.json() as Promise<TileJSON>);
 
-  const basePath =
-    process.env["NODE_ENV"] === "production"
-      ? c.req.url.substring(0, c.req.url.lastIndexOf("/")).replace("http://", "https://")
-      : "http://localhost:3000/api/tiles";
+  const upgradeToSecure = process.env["NODE_ENV"] === "production";
+  const apiRoot = c.req.url.substring(0, c.req.url.lastIndexOf("/"));
+  const basePath = upgradeToSecure ? apiRoot.replace("http://", "https://") : apiRoot;
 
   tileJSON.tiles = [`${basePath}/${product}/${currentMinute}/{z}/{x}/{y}`];
 
@@ -75,8 +74,6 @@ apiRouter.get("/tiles/:product", zValidator("param", productSchema), async (c) =
 
 apiRouter.get("/tiles/:product/:t/:z/:x/:y", redisCache(MINUTE, "mvt"), zValidator("param", tileSchema), async (c) => {
   const { product, z, x, y } = c.req.valid("param");
-
-  console.log(c.req.valid("param"));
 
   const tileData = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`).then((res) => res.body);
 
