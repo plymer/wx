@@ -3,7 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 import { productSchema, tileSchema } from "../validationSchemas/tiles.zod.js";
 import { redisCache } from "../middleware/redisCache.js";
 import { MINUTE } from "../lib/constants.js";
-import { COUNT_FIELD, updateRequestStatsByTime } from "../lib/updateRequestStats.js";
+import { COUNT_FIELD } from "../lib/updateRequestStats.js";
 import { cacheClient } from "../services/redis.js";
 import type { TileJSON } from "../lib/types.js";
 
@@ -78,7 +78,7 @@ apiRouter.get("/tiles/:product/:t/:z/:x/:y", redisCache(MINUTE, "mvt"), zValidat
   const tileData = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`).then((res) => res.body);
 
   if (tileData) {
-    await updateRequestStatsByTime({ position: `${z}-${x}-${y}` });
+    // await updateRequestStatsByTime({ position: `${z}-${x}-${y}` });
     c.header("Content-Type", "application/vnd.mapbox-vector-tile");
     return c.body(tileData as unknown as any);
   } else {

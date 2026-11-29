@@ -7,8 +7,15 @@ fi
 
 source .env
 
+# set up log rotation for pm2 processes
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 20M
+pm2 set pm2-logrotate:retain 7
+pm2 set pm2-logrotate:workerInterval 3600
+pm2 set pm2-logrotate:dateFormat "YYYY-MM-DD_HH-mm_Z"
+
 # stop data processing to limit chance for OOM
-pm2 stop data.config.cjs 
+pm2 stop data.config.cjs
 
 # ensure our infra is running
 docker compose up -d
