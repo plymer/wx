@@ -28,7 +28,7 @@ const geometry = customType<{
   };
 }>({
   dataType(config) {
-    return `geometry(${config?.type ?? "point"}, ${config?.srid ?? 4326})`;
+    return `geometry(${config?.type ?? "point"}, ${config?.srid ?? 3857})`;
   },
 
   toDriver(value) {
@@ -43,7 +43,7 @@ const geometry = customType<{
 export const metars = snakeCase.table(
   "metars",
   {
-    geometry: geometry({ srid: 3857, type: "point" }), // web mercator coordinates
+    geometry: geometry({ type: "point" }), // web mercator coordinates
     siteId: varchar({ length: 4 }).notNull(),
     stationPriority: integer().default(0),
     windDir: integer(),
@@ -103,7 +103,7 @@ export const isolines = snakeCase.table(
     lineType: text({ enum: ["mslp", "tt", "td"] }).notNull(),
     startTime: timestamp({ mode: "date" }).notNull(),
     expiryTime: timestamp({ mode: "date" }).notNull(),
-    geometry: geometry({ srid: 3857, type: "MultiLineString" }).notNull(),
+    geometry: geometry({ type: "MultiLineString" }).notNull(),
   },
   (t) => [
     index("isolines_spatial_index").using("gist", t.geometry),
@@ -120,7 +120,7 @@ export const mslpExtrema = snakeCase.table(
     kind: text({ enum: ["max", "min"] }).notNull(),
     startTime: timestamp({ mode: "date" }).notNull(),
     expiryTime: timestamp({ mode: "date" }).notNull(),
-    geometry: geometry({ srid: 3857, type: "point" }).notNull(),
+    geometry: geometry({ type: "point" }).notNull(),
   },
   (t) => [
     index("mslp_extrema_spatial_index").using("gist", t.geometry),
@@ -133,7 +133,7 @@ export const lightning = snakeCase.table(
   {
     startTime: timestamp({ mode: "date" }).primaryKey(),
     expiryTime: timestamp({ mode: "date" }).notNull(),
-    geometry: geometry({ srid: 3857, type: "MultiPoint" }).notNull(),
+    geometry: geometry({ type: "MultiPoint" }).notNull(),
   },
   (t) => [index("lightning_spatial_index").using("gist", t.geometry)],
 );
@@ -143,7 +143,7 @@ export const lightningClustered = snakeCase.table(
   {
     startTime: timestamp({ mode: "date" }).notNull(),
     expiryTime: timestamp({ mode: "date" }).notNull(),
-    geometry: geometry({ srid: 3857, type: "MultiPoint" }).notNull(),
+    geometry: geometry({ type: "MultiPoint" }).notNull(),
     zoomLevel: smallint().notNull(),
   },
   (t) => [
@@ -156,7 +156,7 @@ export const lightningClustered = snakeCase.table(
 export const aqData = snakeCase.table(
   "aq_data",
   {
-    geometry: geometry({ srid: 3857, type: "point" }).notNull(),
+    geometry: geometry({ type: "point" }).notNull(),
     name: text(),
     type: text(),
     lat: doublePrecision(),
@@ -226,7 +226,7 @@ export const publicAlerts = snakeCase.table(
 // export const pireps = snakeCase.table(
 //   "pireps",
 //   {
-//     geometry: geometry({ srid: 3857, type: "POINT" }).notNull(),
+//     geometry: geometry({ type: "POINT" }).notNull(),
 //     id: bigserial({ mode: "number" }).primaryKey(),
 //     issuingOffice: text(),
 //     reportType: text(),
@@ -254,7 +254,7 @@ export const volcanoCodes = snakeCase.table(
   "volcano_codes",
   {
     name: text(),
-    geometry: geometry({ srid: 3857, type: "point" }).notNull(),
+    geometry: geometry({ type: "point" }).notNull(),
     colour: text({ enum: ["unassigned", "green", "yellow", "orange", "red"] }),
     alertLevel: text({ enum: ["unassigned", "normal", "advisory", "watch", "warning"] }),
   },

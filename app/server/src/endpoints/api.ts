@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { tileSchema } from "../validationSchemas/tiles.zod.js";
+import { productSchema, tileSchema } from "../validationSchemas/tiles.zod.js";
 import { redisCache } from "../middleware/redisCache.js";
 import { MINUTE } from "../lib/constants.js";
-import { getTile } from "../db/mvt-query.js";
 import { COUNT_FIELD, updateRequestStatsByTime } from "../lib/updateRequestStats.js";
 import { cacheClient } from "../services/redis.js";
+import type { TileJSON } from "../lib/types.js";
 
 const apiRouter = new Hono();
 
@@ -56,9 +56,26 @@ apiRouter.get("/stats", async (c) => {
   return c.json(values, 200);
 });
 
-apiRouter.get("/tiles/:t/:z/:x/:y", redisCache(MINUTE, "mvt"), zValidator("param", tileSchema), async (c) => {
-  const { t, z, x, y } = c.req.valid("param");
-  const tileData = await getTile(t, z, x, y);
+apiRouter.get("/tiles/:product", zValidator("param", productSchema), async (c) => {
+  const { product } = c.req.valid("param");
+
+  const currentMinute = Math.round(new Date().getTime() / MINUTE) * MINUTE;
+
+  const tileJSON = await fetch(`http://localhost:3001/${product}`).then((res) => res.json() as Promise<TileJSON>);
+
+  const basePath =
+    process.env["NODE_ENV"] === "production"
+      ? c.req.url.substring(0, c.req.url.lastIndexOf("/")).replace("http://localhost:3000", "https://prairiewx.ca")
+      : "http://localhost:3000/api/tiles";
+
+  tileJSON.tiles = [`${basePath}/${product}/${currentMinute}/{z}/{x}/{y}`];
+
+  return c.json(tileJSON);
+});
+
+apiRouter.get("/tiles/:product/:t/:z/:x/:y", redisCache(MINUTE, "mvt"), zValidator("param", tileSchema), async (c) => {
+  const { product, z, x, y } = c.req.valid("param");
+  const tileData = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`).then((res) => res.body);
 
   if (tileData) {
     await updateRequestStatsByTime({ position: `${z}-${x}-${y}` });

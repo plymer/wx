@@ -104,6 +104,13 @@ export type XMLCacheFile<TData, TDataName extends string> = {
   };
 };
 
+export type TileJSON = {
+  tilejson: string;
+  tiles: string[];
+  description: string;
+  name: string;
+};
+
 // data from aq csv files
 export type CSVAQData = z.infer<typeof aqSchema>;
 

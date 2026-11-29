@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/maplibre/martin/main/schemas/config.json
-listen_addresses: 127.0.0.1:${MARTIN_PORT}
+listen_addresses: 0.0.0.0:${MARTIN_PORT}
 
 cache:
   expiry: null
@@ -10,5 +10,5 @@ postgres:
   functions:
     realtime:
       schema: public
-      function: realtime_times
+      function: realtime_tiles
       cache: disable
