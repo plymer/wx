@@ -7,12 +7,19 @@ fi
 
 source .env
 
-# set up log rotation for pm2 processes
-pm2 install pm2-logrotate
-pm2 set pm2-logrotate:max_size 20M
-pm2 set pm2-logrotate:retain 7
-pm2 set pm2-logrotate:workerInterval 3600
-pm2 set pm2-logrotate:dateFormat "YYYY-MM-DD_HH-mm_Z"
+# configure native Linux log rotation for PM2
+sudo tee /etc/logrotate.d/pm2 > /dev/null <<EOF
+$HOME/.pm2/logs/*.log {
+    daily
+    rotate 7
+    maxsize 20M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}
+EOF
 
 # stop data processing to limit chance for OOM
 pm2 stop data.config.cjs
