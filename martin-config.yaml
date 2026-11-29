@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/maplibre/martin/main/schemas/config.json
+listen_addresses: 127.0.0.1:${MARTIN_PORT}
+
+cache:
+  expiry: null
+
+postgres:
+  connection_string: $DATABASE_URL
+  auto_publish: false
+  functions:
+    realtime:
+      schema: public
+      function: realtime_times
+      cache: disable
