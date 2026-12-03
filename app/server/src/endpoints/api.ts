@@ -72,18 +72,33 @@ apiRouter.get("/tiles/:product", zValidator("param", productSchema), async (c) =
   return c.json(tileJSON);
 });
 
+apiRouter.get("/tiles/:product/:z/:x/:y", zValidator("param", tileSchema), async (c) => {
+  const { product, z, x, y } = c.req.valid("param");
+
+  const tileResponse = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`);
+
+  if (!tileResponse.ok || !tileResponse.headers.get("Content-Type") || !tileResponse.body)
+    return c.text("Tile not found", 404);
+
+  c.header("Content-Type", tileResponse.headers.get("Content-Type")!);
+
+  // await updateRequestStatsByTime({ position: `${z}-${x}-${y}` });
+  return c.body(tileResponse.body as unknown as any);
+});
+
 apiRouter.get("/tiles/:product/:t/:z/:x/:y", redisCache(MINUTE, "mvt"), zValidator("param", tileSchema), async (c) => {
   const { product, z, x, y } = c.req.valid("param");
 
-  const tileData = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`).then((res) => res.body);
+  const tileResponse = await fetch(`http://localhost:3001/${product}/${z}/${x}/${y}`);
 
-  if (tileData) {
-    // await updateRequestStatsByTime({ position: `${z}-${x}-${y}` });
-    c.header("Content-Type", "application/vnd.mapbox-vector-tile");
-    return c.body(tileData as unknown as any);
-  } else {
+  if (!tileResponse.ok || !tileResponse.headers.get("Content-Type") || !tileResponse.body)
     return c.text("Tile not found", 404);
-  }
+
+  c.header("Content-Type", tileResponse.headers.get("Content-Type")!);
+
+  // await updateRequestStatsByTime({ position: `${z}-${x}-${y}` });
+
+  return c.body(tileResponse.body as unknown as any);
 });
 
 export { apiRouter };

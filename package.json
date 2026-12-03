@@ -45,7 +45,7 @@
     "fast-xml-parser": "^5.11.1",
     "hono": "^4.13.9",
     "lucide-react": "^1.23.0",
-    "maplibre-gl": "^6.16.0",
+    "maplibre-gl": "6.19.0",
     "pg": "^8.23.0",
     "radix-ui": "^1.6.1",
     "react": "^19.3.1",

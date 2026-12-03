@@ -42,7 +42,8 @@ const useMapViewState = create<MapStateStore>()(
           set(({ layersLoading }) => ({
             layersLoading: layersLoading.filter((name) => name !== layerName),
           })),
-        setViewState: (newViewState) => set(({ viewState }) => ({ viewState: { ...viewState, ...newViewState } })),
+        setViewState: (newViewState) =>
+          set(({ viewState }) => ({ viewState: { ...viewState, ...newViewState, pitch: 0, bearing: 0 } })),
         setProjection: (newProjection) => set(() => ({ projection: newProjection })),
         setBaseMap: (newBaseMap) => set(() => ({ baseMap: newBaseMap })),
       },

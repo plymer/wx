@@ -1,5 +1,5 @@
 import type { StyleSpecification } from "maplibre-gl";
-import { PUBLIC_URL, ATTRIBUTION } from "./common";
+import { PUBLIC_URL, ATTRIBUTION, LOCAL_TILE_URL } from "./common";
 
 const WATER_OUTLINE = "rgb(158,189,255)";
 const WATER_CASING = "rgb(25, 25, 25)";
@@ -11,6 +11,10 @@ export const libertyWxMap: StyleSpecification = {
       type: "vector",
       url: "https://tiles.openfreemap.org/planet",
       attribution: ATTRIBUTION,
+    },
+    elevation: {
+      type: "raster-dem",
+      url: `${LOCAL_TILE_URL}/elevation`,
     },
   },
   sprite: [
@@ -34,6 +38,7 @@ export const libertyWxMap: StyleSpecification = {
         "fill-color": "#d8e8c8",
         "fill-opacity": 0.7,
         "fill-outline-color": "rgba(95, 208, 100, 1)",
+        // "fill-layer-blend": "multiply",
       },
     },
     {
@@ -173,6 +178,17 @@ export const libertyWxMap: StyleSpecification = {
       paint: {
         "fill-color": "hsl(35,8%,85%)",
         "fill-outline-color": ["interpolate", ["linear"], ["zoom"], 13, "hsla(35,6%,79%,0.32)", 14, "hsl(35,6%,79%)"],
+      },
+    },
+    {
+      id: "hillshade",
+      type: "hillshade",
+      source: "elevation",
+      paint: {
+        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 5, 0, 8, 0.5],
+        "hillshade-highlight-color": "#fff",
+        "hillshade-shadow-color": "#aaa",
+        "hillshade-illumination-direction": 90,
       },
     },
     {

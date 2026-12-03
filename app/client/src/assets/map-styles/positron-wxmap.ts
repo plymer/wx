@@ -1,5 +1,5 @@
 import type { StyleSpecification } from "react-map-gl/maplibre";
-import { PUBLIC_URL, ATTRIBUTION } from "./common";
+import { PUBLIC_URL, ATTRIBUTION, LOCAL_TILE_URL } from "./common";
 
 const ROAD_COLOUR_FAR = "rgb(160,160,160)";
 const ROAD_COLOUR_CLOSE = "rgb(40,40,40)";
@@ -18,6 +18,10 @@ export const positronWxMap: StyleSpecification = {
       type: "vector",
       url: "https://tiles.openfreemap.org/planet",
       attribution: ATTRIBUTION,
+    },
+    elevation: {
+      type: "raster-dem",
+      url: `${LOCAL_TILE_URL}/elevation`,
     },
   },
   sprite: [

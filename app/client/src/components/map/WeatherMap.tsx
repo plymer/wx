@@ -79,7 +79,7 @@ const WeatherMap = ({ children, basemap, interactiveLayers }: Props) => {
       {...viewState}
       maxTileCacheSize={512}
       maxTileCacheZoomLevels={10}
-      maxZoom={13}
+      maxZoom={20}
       fadeDuration={0}
       projection={projection}
       attributionControl={false}
