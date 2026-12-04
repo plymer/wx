@@ -1,5 +1,5 @@
 import type { StyleSpecification } from "maplibre-gl";
-import { PUBLIC_URL, ATTRIBUTION, LOCAL_TILE_URL } from "./common";
+import { PUBLIC_URL, ATTRIBUTION } from "./common";
 
 const WATER_OUTLINE = "rgb(158,189,255)";
 const WATER_CASING = "rgb(25, 25, 25)";
@@ -14,7 +14,7 @@ export const libertyWxMap: StyleSpecification = {
     },
     elevation: {
       type: "raster-dem",
-      url: `${LOCAL_TILE_URL}/elevation`,
+      url: "https://tiles.mapterhorn.com/tilejson.json",
     },
   },
   sprite: [

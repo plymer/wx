@@ -4,15 +4,15 @@ listen_addresses: 0.0.0.0:${MARTIN_PORT}
 cache:
   expiry: null
 
-passthrough:
-  sources:
-    hires-satellite:
-      url: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
-      format: jpeg
-      attribution: "© Esri"
-    elevation:
-      url: https://tiles.mapterhorn.com/tilejson.json
-      format: webp
+# passthrough:
+#   sources:
+#     hires-satellite:
+#       url: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+#       format: jpeg
+#       attribution: "© Esri"
+#     elevation:
+#       url: https://tiles.mapterhorn.com/tilejson.json
+#       format: webp
 
 postgres:
   connection_string: $DATABASE_URL
