@@ -22,7 +22,12 @@ export async function createIsolines(): Promise<DataProcessResult> {
 
   type IsolineConfig = Record<
     (typeof DATA_TYPES)[number],
-    { spacing: number; resolution: number | readonly [number, number]; sigma: ReadonlyArray<number> }
+    {
+      spacing: number;
+      resolution: number | readonly [number, number];
+      sigma: ReadonlyArray<number>;
+      allowedRange: readonly [number, number];
+    }
   >;
 
   const CONFIG: IsolineConfig = {
@@ -30,11 +35,13 @@ export async function createIsolines(): Promise<DataProcessResult> {
       spacing: 4,
       resolution: [BASE_RESOLUTION, BASE_RESOLUTION / 1.45],
       sigma: [1.1, 2.2],
+      allowedRange: [850, 1100],
     },
     tt: {
       spacing: 5,
       resolution: [BASE_RESOLUTION * 1.5, (BASE_RESOLUTION * 1.5) / 1.45],
       sigma: [0.6, 1.2],
+      allowedRange: [-90, 60],
     },
     // td: {
     //   spacing: 2,
@@ -96,12 +103,36 @@ export async function createIsolines(): Promise<DataProcessResult> {
       lat: number;
     }>;
 
+    const [rangeMin, rangeMax] = CONFIG[dataType].allowedRange;
+
     const tupleData: Tuple2DWithValue[] = rows
-      .filter((row) => row.value !== null)
+      .filter((row) => row.value !== null && row.value >= rangeMin && row.value <= rangeMax)
       .map((row) => [row.lng, row.lat, row.value as number]);
 
+    if (tupleData.length === 0) {
+      console.warn(`[ISOLINES] Skipping '${dataType}' due to no valid values in range ${rangeMin}..${rangeMax}.`);
+      continue;
+    }
+
+    const [valueMin, valueMax] = tupleData.reduce(
+      (acc, [, , value]) => [Math.min(acc[0], value), Math.max(acc[1], value)],
+      [Infinity, -Infinity] as [number, number],
+    );
+
+    let thresholdStep = CONFIG[dataType].spacing;
+    const thresholdCount = Math.ceil((valueMax - valueMin) / thresholdStep) + 1;
+
+    if (thresholdCount > 255) {
+      const stepMultiple = Math.ceil((valueMax - valueMin) / (254 * thresholdStep));
+      thresholdStep = thresholdStep * stepMultiple;
+
+      console.warn(
+        `[ISOLINES] '${dataType}' threshold count ${thresholdCount} exceeded 255. Increasing step to ${thresholdStep}.`,
+      );
+    }
+
     const { barnesParams, barnesResult, ...marched } = generateMarchedIsolines(tupleData, {
-      thresholdStep: CONFIG[dataType].spacing,
+      thresholdStep,
       resolution: CONFIG[dataType].resolution as [number, number],
       sigma: CONFIG[dataType].sigma,
     });

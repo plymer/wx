@@ -51,14 +51,23 @@ export async function getTafs(): Promise<DataProcessResult> {
       })
       .filter((entry) => entry !== undefined);
 
+    const dedupedOutput = [
+      ...new Map(
+        output.map((taf) => [
+          `${taf.siteId}|${taf.validTime instanceof Date ? taf.validTime.toISOString() : String(taf.validTime)}`,
+          taf,
+        ]),
+      ).values(),
+    ];
+
     await db.transaction(async (tx) => {
       // delete any tafs older than 24 hours within the transaction
       await tx.delete(tafs).where(lt(tafs.validTime, new Date(Date.now() - 24 * HOUR)));
 
       // insert the taf data in sequential batches, or update each taf if it already exists
-      if (output.length > 0) {
-        for (let i = 0; i < output.length; i += UPSERT_BATCH_SIZE) {
-          const batch = output.slice(i, i + UPSERT_BATCH_SIZE);
+      if (dedupedOutput.length > 0) {
+        for (let i = 0; i < dedupedOutput.length; i += UPSERT_BATCH_SIZE) {
+          const batch = dedupedOutput.slice(i, i + UPSERT_BATCH_SIZE);
 
           await tx
             .insert(tafs)

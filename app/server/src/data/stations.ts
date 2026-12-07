@@ -59,10 +59,12 @@ export async function buildStationCatalog(): Promise<DataProcessResult> {
       })
       .filter((entry) => entry !== undefined); // filter out any undefined entries
 
+    const dedupedOutput = [...new Map(output.map((station) => [station.siteId, station])).values()];
+
     // insert the station data in sequential batches, or update each station if it already exists
-    if (output.length > 0) {
-      for (let i = 0; i < output.length; i += UPSERT_BATCH_SIZE) {
-        const batch = output.slice(i, i + UPSERT_BATCH_SIZE);
+    if (dedupedOutput.length > 0) {
+      for (let i = 0; i < dedupedOutput.length; i += UPSERT_BATCH_SIZE) {
+        const batch = dedupedOutput.slice(i, i + UPSERT_BATCH_SIZE);
 
         await db
           .insert(stations)

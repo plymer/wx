@@ -97,14 +97,23 @@ export async function getMetars(): Promise<DataProcessResult> {
       })
       .filter((entry) => entry !== undefined);
 
+    const dedupedOutput = [
+      ...new Map(
+        output.map((metar) => [
+          `${metar.siteId}|${metar.validTime instanceof Date ? metar.validTime.toISOString() : String(metar.validTime)}`,
+          metar,
+        ]),
+      ).values(),
+    ];
+
     // console.log(`[METAR] Inserting ${output.length} METARs...`);
 
     // console.log("METAR Data Keys:", Array.from(dataKeys).sort());
 
     // insert the metar data in one batch, or update each metar if it already exists
-    if (output.length > 0) {
-      for (let i = 0; i < output.length; i += UPSERT_BATCH_SIZE) {
-        const batch = output.slice(i, i + UPSERT_BATCH_SIZE);
+    if (dedupedOutput.length > 0) {
+      for (let i = 0; i < dedupedOutput.length; i += UPSERT_BATCH_SIZE) {
+        const batch = dedupedOutput.slice(i, i + UPSERT_BATCH_SIZE);
 
         await db
           .insert(metars)

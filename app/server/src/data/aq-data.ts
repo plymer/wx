@@ -84,13 +84,22 @@ export async function getAqData(): Promise<DataProcessResult> {
       }, [])
       .filter((row: AQData) => row.lat !== null && row.lon !== null && row.validTime !== null && row.pm25 !== null);
 
+    const dedupedRows = [
+      ...new Map(
+        rows.map((row) => [
+          `${row.name ?? ""}|${row.validTime instanceof Date ? row.validTime.toISOString() : String(row.validTime)}`,
+          row,
+        ]),
+      ).values(),
+    ];
+
     await db.transaction(async (tx) => {
       await tx.delete(aqData).where(lt(aqData.validTime, new Date(now.getTime() - 4 * HOUR)));
 
       // insert air-quality data in sequential batches, updating pm25 when a row already exists
-      if (rows.length > 0) {
-        for (let i = 0; i < rows.length; i += UPSERT_BATCH_SIZE) {
-          const batch = rows.slice(i, i + UPSERT_BATCH_SIZE);
+      if (dedupedRows.length > 0) {
+        for (let i = 0; i < dedupedRows.length; i += UPSERT_BATCH_SIZE) {
+          const batch = dedupedRows.slice(i, i + UPSERT_BATCH_SIZE);
 
           await tx
             .insert(aqData)
