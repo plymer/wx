@@ -7,7 +7,6 @@ import { xmlParser } from "../lib/utils.js";
 import { awcSigmetsSchema } from "../lib/validation.js";
 import { pgDb as db } from "../services/database.js";
 import { readGzipFile } from "./read-gzip.js";
-import { buffer } from "@turf/turf";
 
 const RESOURCE_URL = "https://aviationweather.gov/data/cache/sigmets.cache.xml.gz";
 

@@ -166,10 +166,13 @@ export async function getLightning(): Promise<DataProcessResult> {
       }
     }
 
-    await db.delete(lightning).where(lt(lightning.startTime, new Date(new Date().getTime() - 4 * HOUR)));
-    await db
-      .delete(lightningClustered)
-      .where(lt(lightningClustered.startTime, new Date(new Date().getTime() - 4 * HOUR)));
+    // do all of our cleanup in one transaction
+    await db.transaction(async (tx) => {
+      await tx.delete(lightning).where(lt(lightning.startTime, new Date(new Date().getTime() - 4 * HOUR)));
+      await tx
+        .delete(lightningClustered)
+        .where(lt(lightningClustered.startTime, new Date(new Date().getTime() - 4 * HOUR)));
+    });
 
     if (errorCount > 1) {
       return { result: "error" };

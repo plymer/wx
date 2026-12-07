@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { lt } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { aqData } from "../db/schemas.drizzle.js";
 import type { AQData, DataProcessResult } from "../lib/types.js";
 import { aqSchema } from "../lib/validation.js";
@@ -83,22 +83,22 @@ export async function getAqData(): Promise<DataProcessResult> {
       }, [])
       .filter((row: AQData) => row.lat !== null && row.lon !== null && row.validTime !== null && row.pm25 !== null);
 
-    // prevent having duplicate entries in the database by checking for duplicate PKs
-    await Promise.allSettled(
-      rows.map(async (data) => {
-        await db!
+    await db.transaction(async (tx) => {
+      await tx.delete(aqData).where(lt(aqData.validTime, new Date(now.getTime() - 4 * HOUR)));
+
+      // insert air-quality data in one batch, updating pm25 when a row already exists
+      if (rows.length > 0) {
+        await tx
           .insert(aqData)
-          .values(data)
+          .values(rows)
           .onConflictDoUpdate({
             target: [aqData.name, aqData.validTime],
             set: {
-              pm25: data.pm25,
+              pm25: sql`excluded.${aqData.pm25}`,
             },
           });
-      }),
-    );
-
-    await db.delete(aqData).where(lt(aqData.validTime, new Date(now.getTime() - 4 * HOUR)));
+      }
+    });
     return { result: "success" };
   } catch (error) {
     console.error(`[AQ-DATA] Error processing air quality data: ${(error as Error).message}`);

@@ -2,6 +2,7 @@
 // stations update once per day
 
 import "dotenv/config";
+import { sql } from "drizzle-orm";
 import { readGzipFile } from "./read-gzip.js";
 import { stations } from "../db/schemas.drizzle.js";
 import { FEET_PER_METRE } from "../lib/constants.js";
@@ -57,26 +58,24 @@ export async function buildStationCatalog(): Promise<DataProcessResult> {
       })
       .filter((entry) => entry !== undefined); // filter out any undefined entries
 
-    // insert the station data, or update each station if it already exists
-    await Promise.allSettled(
-      output.map(async (station) => {
-        await db!
-          .insert(stations)
-          .values(station)
-          .onConflictDoUpdate({
-            target: stations.siteId,
-            set: {
-              name: station.name,
-              lat: station.lat,
-              lon: station.lon,
-              elevF: station.elevF,
-              elevM: station.elevM,
-              country: station.country,
-              state: station.state,
-            },
-          });
-      }),
-    );
+    // insert the station data in one batch, or update each station if it already exists
+    if (output.length > 0) {
+      await db
+        .insert(stations)
+        .values(output)
+        .onConflictDoUpdate({
+          target: stations.siteId,
+          set: {
+            name: sql`excluded.${stations.name}`,
+            lat: sql`excluded.${stations.lat}`,
+            lon: sql`excluded.${stations.lon}`,
+            elevF: sql`excluded.${stations.elevF}`,
+            elevM: sql`excluded.${stations.elevM}`,
+            country: sql`excluded.${stations.country}`,
+            state: sql`excluded.${stations.state}`,
+          },
+        });
+    }
   } catch (error) {
     console.error(`[STATION] Error processing station cache file: ${(error as Error).message}`);
     wasError = true;

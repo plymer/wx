@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { lt } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { readGzipFile } from "./read-gzip.js";
 import { xmlParser } from "../lib/utils.js";
 import { tafs } from "../db/schemas.drizzle.js";
@@ -50,21 +50,22 @@ export async function getTafs(): Promise<DataProcessResult> {
       })
       .filter((entry) => entry !== undefined);
 
-    // insert the metar data, or update each metar if it already exists (our pk is siteId + validTime)
-    await Promise.allSettled(
-      output.map(async (taf) => {
-        await db!
+    await db.transaction(async (tx) => {
+      // delete any tafs older than 24 hours within the transaction
+      await tx.delete(tafs).where(lt(tafs.validTime, new Date(Date.now() - 24 * HOUR)));
+
+      // insert the taf data in one batch, or update each taf if it already exists
+      if (output.length > 0) {
+        await tx
           .insert(tafs)
-          .values(taf)
+          .values(output)
           .onConflictDoUpdate({
             target: [tafs.siteId, tafs.validTime],
-            set: { rawText: taf.rawText },
+            set: { rawText: sql`excluded.${tafs.rawText}` },
           });
-      }),
-    );
+      }
+    });
 
-    // now clean up the database and remove any tafs older than 24 hours
-    await db.delete(tafs).where(lt(tafs.validTime, new Date(Date.now() - 24 * HOUR)));
     return { result: "success" };
   } catch (error) {
     console.log(`[TAF] Error processing TAF cache file: ${(error as Error).message}`);

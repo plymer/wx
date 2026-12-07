@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { lt } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { lonLatToWebMercator } from "../lib/utils.js";
 import { readGzipFile } from "./read-gzip.js";
 import { xmlParser } from "../lib/utils.js";
@@ -100,31 +100,29 @@ export async function getMetars(): Promise<DataProcessResult> {
 
     // console.log("METAR Data Keys:", Array.from(dataKeys).sort());
 
-    // insert the metar data, or update each metar if it already exists (our pk is siteId + validTime)
-    await Promise.allSettled(
-      output.map(async (metar) => {
-        await db!
-          .insert(metars)
-          .values(metar)
-          .onConflictDoUpdate({
-            target: [metars.siteId, metars.validTime],
-            set: {
-              category: metar.category,
-              tt: metar.tt,
-              td: metar.td,
-              mslp: metar.mslp,
-              windDir: metar.windDir,
-              windSpd: metar.windSpd,
-              windGst: metar.windGst,
-              vis: metar.vis,
-              wxString: metar.wxString,
-              rawText: metar.rawText,
-              geometry: metar.geometry,
-              createdAt: cycleCreatedAt,
-            },
-          });
-      }),
-    );
+    // insert the metar data in one batch, or update each metar if it already exists
+    if (output.length > 0) {
+      await db
+        .insert(metars)
+        .values(output)
+        .onConflictDoUpdate({
+          target: [metars.siteId, metars.validTime],
+          set: {
+            category: sql`excluded.${metars.category}`,
+            tt: sql`excluded.${metars.tt}`,
+            td: sql`excluded.${metars.td}`,
+            mslp: sql`excluded.${metars.mslp}`,
+            windDir: sql`excluded.${metars.windDir}`,
+            windSpd: sql`excluded.${metars.windSpd}`,
+            windGst: sql`excluded.${metars.windGst}`,
+            vis: sql`excluded.${metars.vis}`,
+            wxString: sql`excluded.${metars.wxString}`,
+            rawText: sql`excluded.${metars.rawText}`,
+            geometry: sql`excluded.${metars.geometry}`,
+            createdAt: cycleCreatedAt,
+          },
+        });
+    }
 
     // console.log(`[METAR] Cleaning up old data...`);
     // now clean up the database and remove any metars older than 96 hours
