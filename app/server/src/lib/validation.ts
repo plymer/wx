@@ -273,7 +273,10 @@ export const awcSigmetsSchema = z.object({
   ]),
   area: z
     .object({
-      point: z.array(z.object({ latitude: z.number(), longitude: z.number() })),
+      point: z.union([
+        z.array(z.object({ latitude: z.number(), longitude: z.number() })),
+        z.object({ latitude: z.number(), longitude: z.number() }),
+      ]),
       numPoints: z.coerce
         .number()
         .optional()

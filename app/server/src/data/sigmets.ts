@@ -7,6 +7,7 @@ import { xmlParser } from "../lib/utils.js";
 import { awcSigmetsSchema } from "../lib/validation.js";
 import { pgDb as db } from "../services/database.js";
 import { readGzipFile } from "./read-gzip.js";
+import { buffer } from "@turf/turf";
 
 const RESOURCE_URL = "https://aviationweather.gov/data/cache/sigmets.cache.xml.gz";
 
@@ -58,7 +59,13 @@ export async function getSigmets(): Promise<DataProcessResult> {
       const issuer = rawText.slice(7, 11);
       const firRegion = fir;
 
-      const initialCoords = area?.point.map((p) => [p.latitude, p.longitude]).join(" ") ?? null;
+      const points = area
+        ? area.numPoints === 1
+          ? [area.point as unknown as { longitude: number; latitude: number }]
+          : (area.point as unknown as { longitude: number; latitude: number }[])
+        : null;
+
+      const initialCoords = points?.map((p) => [p.latitude, p.longitude]).join(" ") ?? null;
 
       const hazardTop =
         typeof altitude !== "string" && altitude?.topFtMsl
