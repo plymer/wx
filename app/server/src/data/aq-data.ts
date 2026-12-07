@@ -6,6 +6,7 @@ import { aqSchema } from "../lib/validation.js";
 import { HOUR } from "../lib/constants.js";
 import { pgDb as db } from "../services/database.js";
 import { etagCheckin } from "../lib/etag.js";
+import { UPSERT_BATCH_SIZE } from "../config/alphanumeric.config.js";
 
 export async function getAqData(): Promise<DataProcessResult> {
   if (!db) {
@@ -86,17 +87,21 @@ export async function getAqData(): Promise<DataProcessResult> {
     await db.transaction(async (tx) => {
       await tx.delete(aqData).where(lt(aqData.validTime, new Date(now.getTime() - 4 * HOUR)));
 
-      // insert air-quality data in one batch, updating pm25 when a row already exists
+      // insert air-quality data in sequential batches, updating pm25 when a row already exists
       if (rows.length > 0) {
-        await tx
-          .insert(aqData)
-          .values(rows)
-          .onConflictDoUpdate({
-            target: [aqData.name, aqData.validTime],
-            set: {
-              pm25: sql`excluded.${aqData.pm25}`,
-            },
-          });
+        for (let i = 0; i < rows.length; i += UPSERT_BATCH_SIZE) {
+          const batch = rows.slice(i, i + UPSERT_BATCH_SIZE);
+
+          await tx
+            .insert(aqData)
+            .values(batch)
+            .onConflictDoUpdate({
+              target: [aqData.name, aqData.validTime],
+              set: {
+                pm25: sql`excluded.pm25`,
+              },
+            });
+        }
       }
     });
     return { result: "success" };

@@ -8,6 +8,7 @@ import type { CacheMetarData, DataProcessResult, MetarData, XMLCacheFile } from 
 import { metarSchema } from "../lib/validation.js";
 import { HOUR } from "../lib/constants.js";
 import { pgDb as db } from "../services/database.js";
+import { UPSERT_BATCH_SIZE } from "../config/alphanumeric.config.js";
 
 const RESOURCE_URL = "https://aviationweather.gov/data/cache/metars.cache.xml.gz";
 
@@ -102,26 +103,30 @@ export async function getMetars(): Promise<DataProcessResult> {
 
     // insert the metar data in one batch, or update each metar if it already exists
     if (output.length > 0) {
-      await db
-        .insert(metars)
-        .values(output)
-        .onConflictDoUpdate({
-          target: [metars.siteId, metars.validTime],
-          set: {
-            category: sql`excluded.${metars.category}`,
-            tt: sql`excluded.${metars.tt}`,
-            td: sql`excluded.${metars.td}`,
-            mslp: sql`excluded.${metars.mslp}`,
-            windDir: sql`excluded.${metars.windDir}`,
-            windSpd: sql`excluded.${metars.windSpd}`,
-            windGst: sql`excluded.${metars.windGst}`,
-            vis: sql`excluded.${metars.vis}`,
-            wxString: sql`excluded.${metars.wxString}`,
-            rawText: sql`excluded.${metars.rawText}`,
-            geometry: sql`excluded.${metars.geometry}`,
-            createdAt: cycleCreatedAt,
-          },
-        });
+      for (let i = 0; i < output.length; i += UPSERT_BATCH_SIZE) {
+        const batch = output.slice(i, i + UPSERT_BATCH_SIZE);
+
+        await db
+          .insert(metars)
+          .values(batch)
+          .onConflictDoUpdate({
+            target: [metars.siteId, metars.validTime],
+            set: {
+              category: sql`excluded.category`,
+              tt: sql`excluded.tt`,
+              td: sql`excluded.td`,
+              mslp: sql`excluded.mslp`,
+              windDir: sql`excluded.wind_dir`,
+              windSpd: sql`excluded.wind_spd`,
+              windGst: sql`excluded.wind_gst`,
+              vis: sql`excluded.vis`,
+              wxString: sql`excluded.wx_string`,
+              rawText: sql`excluded.raw_text`,
+              geometry: sql`excluded.geometry`,
+              createdAt: cycleCreatedAt,
+            },
+          });
+      }
     }
 
     // console.log(`[METAR] Cleaning up old data...`);
@@ -133,7 +138,7 @@ export async function getMetars(): Promise<DataProcessResult> {
 
     // console.log(`[METAR] Cache file processing complete.`);
   } catch (error) {
-    console.error(`[METAR] Error processing cache file: ${(error as Error).message}`);
+    console.error(`[METAR] Error processing cache file: ${(error as Error).stack}`);
     return { result: "error" };
   }
 }

@@ -10,6 +10,7 @@ import type { CacheStationData, DataProcessResult, StationData } from "../lib/ty
 import { stationSchema } from "../lib/validation.js";
 // import { scrapeWiki } from "./canada-airports.js";
 import { pgDb as db } from "../services/database.js";
+import { UPSERT_BATCH_SIZE } from "../config/alphanumeric.config.js";
 
 const RESOURCE_URL = "https://aviationweather.gov/data/cache/stations.cache.json.gz";
 
@@ -58,23 +59,27 @@ export async function buildStationCatalog(): Promise<DataProcessResult> {
       })
       .filter((entry) => entry !== undefined); // filter out any undefined entries
 
-    // insert the station data in one batch, or update each station if it already exists
+    // insert the station data in sequential batches, or update each station if it already exists
     if (output.length > 0) {
-      await db
-        .insert(stations)
-        .values(output)
-        .onConflictDoUpdate({
-          target: stations.siteId,
-          set: {
-            name: sql`excluded.${stations.name}`,
-            lat: sql`excluded.${stations.lat}`,
-            lon: sql`excluded.${stations.lon}`,
-            elevF: sql`excluded.${stations.elevF}`,
-            elevM: sql`excluded.${stations.elevM}`,
-            country: sql`excluded.${stations.country}`,
-            state: sql`excluded.${stations.state}`,
-          },
-        });
+      for (let i = 0; i < output.length; i += UPSERT_BATCH_SIZE) {
+        const batch = output.slice(i, i + UPSERT_BATCH_SIZE);
+
+        await db
+          .insert(stations)
+          .values(batch)
+          .onConflictDoUpdate({
+            target: stations.siteId,
+            set: {
+              name: sql`excluded.name`,
+              lat: sql`excluded.lat`,
+              lon: sql`excluded.lon`,
+              elevF: sql`excluded.elev_f`,
+              elevM: sql`excluded.elev_m`,
+              country: sql`excluded.country`,
+              state: sql`excluded.state`,
+            },
+          });
+      }
     }
   } catch (error) {
     console.error(`[STATION] Error processing station cache file: ${(error as Error).message}`);

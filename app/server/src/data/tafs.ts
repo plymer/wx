@@ -8,6 +8,7 @@ import { tafSchema } from "../lib/validation.js";
 import { HOUR } from "../lib/constants.js";
 
 import { pgDb as db } from "../services/database.js";
+import { UPSERT_BATCH_SIZE } from "../config/alphanumeric.config.js";
 
 const RESOURCE_URL = "https://aviationweather.gov/data/cache/tafs.cache.xml.gz";
 
@@ -54,15 +55,19 @@ export async function getTafs(): Promise<DataProcessResult> {
       // delete any tafs older than 24 hours within the transaction
       await tx.delete(tafs).where(lt(tafs.validTime, new Date(Date.now() - 24 * HOUR)));
 
-      // insert the taf data in one batch, or update each taf if it already exists
+      // insert the taf data in sequential batches, or update each taf if it already exists
       if (output.length > 0) {
-        await tx
-          .insert(tafs)
-          .values(output)
-          .onConflictDoUpdate({
-            target: [tafs.siteId, tafs.validTime],
-            set: { rawText: sql`excluded.${tafs.rawText}` },
-          });
+        for (let i = 0; i < output.length; i += UPSERT_BATCH_SIZE) {
+          const batch = output.slice(i, i + UPSERT_BATCH_SIZE);
+
+          await tx
+            .insert(tafs)
+            .values(batch)
+            .onConflictDoUpdate({
+              target: [tafs.siteId, tafs.validTime],
+              set: { rawText: sql`excluded.raw_text` },
+            });
+        }
       }
     });
 
