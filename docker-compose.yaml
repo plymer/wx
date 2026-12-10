@@ -18,7 +18,11 @@ services:
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=${DB_NAME}
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${DB_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   pgbouncer:
     container_name: pgbouncer
@@ -37,7 +41,8 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "localhost"]
 
@@ -53,7 +58,8 @@ services:
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:
-      - pgbouncer
+      pgbouncer:
+        condition: service_healthy
     command: ["--config", "/config.yaml"]
 
 volumes:
