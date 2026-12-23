@@ -64,31 +64,11 @@ export const DataPopup = () => {
               } else if (a.properties.dataType !== "publicAlert" && b.properties.dataType === "publicAlert") {
                 return 1;
               } else if (a.properties.dataType === "publicAlert" && b.properties.dataType === "publicAlert") {
-                if (a.properties.type === "warning" && b.properties.type !== "warning") {
-                  return -1;
-                } else if (a.properties.type !== "warning" && b.properties.type === "warning") {
-                  return 1;
-                } else if (a.properties.type === "warning" && b.properties.type === "warning") {
-                  if (a.properties.colour === "red" && b.properties.colour !== "red") {
-                    return -1;
-                  } else if (a.properties.colour !== "red" && b.properties.colour === "red") {
-                    return 1;
-                  } else if (a.properties.colour === "red" && b.properties.colour === "red") {
-                    return 0;
-                  } else if (a.properties.colour === "orange" && b.properties.colour !== "orange") {
-                    return -1;
-                  } else if (a.properties.colour !== "orange" && b.properties.colour === "orange") {
-                    return 1;
-                  } else if (a.properties.colour === "orange" && b.properties.colour === "orange") {
-                    return 0;
-                  } else if (a.properties.colour === "yellow" && b.properties.colour !== "yellow") {
-                    return -1;
-                  } else if (a.properties.colour !== "yellow" && b.properties.colour === "yellow") {
-                    return 1;
-                  } else if (a.properties.colour === "yellow" && b.properties.colour === "yellow") {
-                    return 0;
-                  }
-                }
+                const aLevel = a.properties.level as number | undefined | null;
+                const bLevel = b.properties.level as number | undefined | null;
+                if (aLevel && bLevel) return aLevel > bLevel ? 1 : -1;
+                if (aLevel && (bLevel === undefined || bLevel === null)) return 1;
+                if (bLevel && (aLevel === undefined || aLevel === null)) return -1;
               }
               if (a.properties.dataType === "sigmet" && b.properties.dataType !== "sigmet") {
                 return 1;

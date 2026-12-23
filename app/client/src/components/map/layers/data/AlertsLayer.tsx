@@ -43,6 +43,7 @@ export const AlertsLayer = ({ override }: Props) => {
         beforeId="tunnel_motorway_casing"
         filter={filter}
         type="fill"
+        layout={{ "fill-sort-key": ["get", "level"] }}
         paint={{
           "fill-color": ["case", ["has", "colour"], ["get", "colour"], "grey"],
           "fill-opacity": [
@@ -62,6 +63,7 @@ export const AlertsLayer = ({ override }: Props) => {
         beforeId="place_state"
         filter={filter}
         type="line"
+        layout={{ "line-sort-key": ["get", "level"] }}
         paint={{
           "line-color": ["case", ["!=", ["get", "alertType"], "warning"], "black", ["get", "colour"]],
           "line-opacity": [
@@ -83,6 +85,7 @@ export const AlertsLayer = ({ override }: Props) => {
         beforeId="place_state"
         filter={filter}
         type="line"
+        layout={{ "line-sort-key": ["get", "level"] }}
         paint={{
           "line-color": ["case", ["has", "colour"], ["get", "colour"], "grey"],
           "line-opacity": ["match", ["get", "alertType"], "warning", 0.8, 1], // line-layer-opacity isn't supported in iOS safari???
