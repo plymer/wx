@@ -11,6 +11,7 @@ import type { WxOAlertMetadataProperties } from "@shared/lib/types";
 import type { XmetEventData } from "@shared/lib/alphanumeric.types";
 import { useStationDataForPopup } from "@/hooks/useStationDataForPopup";
 import type { ParsedTrackPointProps } from "@shared/lib/hurricanes.types";
+import { useCallback, useEffect } from "hono/jsx";
 
 export const DataPopup = () => {
   const popupData = usePopupData();
@@ -18,10 +19,15 @@ export const DataPopup = () => {
   const popupRef = useRef<PopupInstance>(null);
   const { data: stationData } = useStationDataForPopup();
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     popupRef.current?.remove();
     setPopupData(undefined);
-  };
+  }, [setPopupData]);
+
+  // add cleanup effect to make sure that the data is all cleared
+  useEffect(() => {
+    return () => handleClose();
+  }, [handleClose]);
 
   if (!popupData || popupData.features.length === 0) return null;
 
@@ -186,7 +192,7 @@ export const DataPopup = () => {
 
                   return (
                     <div
-                      key={new Date(alertProps.issueTime).getTime()}
+                      key={`alert-${idx}-${alertProps.colour}-${alertProps.alertCode}`}
                       className="border rounded-md border-neutral-600"
                     >
                       <div
