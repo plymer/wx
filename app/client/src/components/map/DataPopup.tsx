@@ -2,32 +2,21 @@ import { SigWx } from "@/components/observations/SigWx";
 import type { ParsedTAF } from "@/lib/types";
 import { formatSigWx } from "@/lib/utils";
 import { usePopupData, useUIActions } from "@/stateStores/map/ui";
-import { useRef } from "react";
 
-import { Popup, type PopupInstance } from "react-map-gl/maplibre";
+import { Popup } from "react-map-gl/maplibre";
 import Button from "../ui/Button";
 import { AlertTriangle, CircleAlert, Clock, OctagonAlert, OctagonX, Wind, X } from "lucide-react";
 import type { WxOAlertMetadataProperties } from "@shared/lib/types";
 import type { XmetEventData } from "@shared/lib/alphanumeric.types";
 import { useStationDataForPopup } from "@/hooks/useStationDataForPopup";
 import type { ParsedTrackPointProps } from "@shared/lib/hurricanes.types";
-import { useCallback, useEffect } from "hono/jsx";
 
 export const DataPopup = () => {
   const popupData = usePopupData();
   const { setPopupData } = useUIActions();
-  const popupRef = useRef<PopupInstance>(null);
   const { data: stationData } = useStationDataForPopup();
 
-  const handleClose = useCallback(() => {
-    popupRef.current?.remove();
-    setPopupData(undefined);
-  }, [setPopupData]);
-
-  // add cleanup effect to make sure that the data is all cleared
-  useEffect(() => {
-    return () => handleClose();
-  }, [handleClose]);
+  const handleClose = () => setPopupData(undefined);
 
   if (!popupData || popupData.features.length === 0) return null;
 
@@ -47,13 +36,13 @@ export const DataPopup = () => {
 
   return (
     <Popup
-      ref={popupRef}
       latitude={popupData.lngLat.lat}
       longitude={popupData.lngLat.lng}
       offset={10}
       maxWidth={undefined}
       closeButton={false}
       closeOnMove={false}
+      onClose={handleClose}
       className="w-fit max-w-1/2 min-w-60 text-white bg-transparent"
     >
       <div className="flex flex-col gap-2 justify-center items-center">
