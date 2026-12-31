@@ -51,7 +51,7 @@ services:
     image: ghcr.io/maplibre/martin:2.0.0-beta.8-full
     restart: unless-stopped
     environment:
-      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@pgbouncer:5432/${DB_NAME}
       - MARTIN_PORT=3001
     volumes:
       - ./martin-config.yaml:/config.yaml:ro
